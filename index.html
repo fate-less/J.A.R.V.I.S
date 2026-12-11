@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JARVIS</title>
+<style>
+:root{--bg:#090d12;--panel:#111923;--line:#263545;--cyan:#67e8f9;--text:#e8f1f7;--muted:#8ca0b2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px system-ui,-apple-system,sans-serif;height:100dvh;display:flex;flex-direction:column}
+header{padding:16px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;align-items:center;gap:12px}
+.orb{width:38px;height:38px;border:1px solid var(--cyan);border-radius:50%;box-shadow:0 0 16px #67e8f944;display:grid;place-items:center;color:var(--cyan);font-weight:700}
+h1{font-size:17px;margin:0;letter-spacing:2px}
+.status{font-size:12px;color:var(--muted);margin-top:3px}
+#chat{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:85%;padding:12px 14px;border-radius:16px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{align-self:flex-end;background:#173b49;border:1px solid #245667}
+.ai{align-self:flex-start;background:var(--panel);border:1px solid var(--line)}
+#typing{color:var(--muted);font-size:13px;padding:0 16px 8px;min-height:20px}
+form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);padding-bottom:max(12px,env(safe-area-inset-bottom))}
+input{flex:1;min-width:0;background:#0a1118;border:1px solid var(--line);border-radius:24px;padding:13px 16px;color:var(--text);font:inherit;outline:none}
+input:focus{border-color:var(--cyan)}
+button{border:0;border-radius:50%;width:48px;height:48px;background:var(--cyan);color:#071116;font-size:20px;font-weight:700}
+button:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<header>
+  <div class="orb">J</div>
+  <div><h1>JARVIS</h1><div class="status" id="status">Personal AI · Ready</div></div>
+</header>
+<main id="chat">
+  <div class="msg ai">Online. I'm ready. What are we working on?</div>
+</main>
+<div id="typing"></div>
+<form id="form">
+  <input id="message" placeholder="Message JARVIS..." autocomplete="off" required>
+  <button id="send" aria-label="Send">↑</button>
+</form>
+<script>
+const chat=document.querySelector("#chat"),form=document.querySelector("#form");
+const input=document.querySelector("#message"),send=document.querySelector("#send");
+const typing=document.querySelector("#typing"),status=document.querySelector("#status");
+const history=[];
+function add(text,who){
+  const el=document.createElement("div");el.className="msg "+who;el.textContent=text;
+  chat.appendChild(el);chat.scrollTop=chat.scrollHeight;
+}
+form.addEventListener("submit",async e=>{
+  e.preventDefault();const text=input.value.trim();if(!text)return;
+  add(text,"user");history.push({role:"user",content:text});input.value="";
+  send.disabled=true;typing.textContent="JARVIS is thinking...";status.textContent="Processing";
+  try{
+    const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:history})});
+    const data=await res.json();
+    if(!res.ok)throw new Error(data.error||"Request failed");
+    add(data.reply,"ai");history.push({role:"assistant",content:data.reply});
+  }catch(err){add("Connection error: "+err.message+"\nCheck that the backend is running and your API key is configured.","ai");}
+  finally{send.disabled=false;typing.textContent="";status.textContent="Personal AI · Ready";input.focus();}
+});
+</script>
+</body>
+</html>
